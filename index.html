@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Timeline — Gantt Demo</title>
+  <style>
+    :root { --navy:#17365d; --blue:#2672ec; --grid:#e6eaf0; --text:#243240; --muted:#687789; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Segoe UI, Arial, sans-serif; color:var(--text); background:#f4f6f8; }
+    .topbar { height:58px; background:var(--navy); color:white; display:flex; align-items:center; padding:0 18px; gap:14px; }
+    .brand { font-weight:700; font-size:18px; } .project { opacity:.8; font-size:13px; }
+    .toolbar { height:44px; background:white; border-bottom:1px solid #ccd3dc; display:flex; align-items:center; padding:0 12px; gap:8px; }
+    button { border:1px solid #bdc7d3; background:white; border-radius:3px; height:30px; padding:0 10px; cursor:pointer; }
+    button:hover { background:#edf3fa; } .zoom { margin-left:auto; }
+    .workspace { height:calc(100vh - 102px); overflow:auto; background:white; }
+    .gantt { min-width:1260px; display:grid; grid-template-columns:560px 700px; }
+    .table-header,.timeline-header { height:56px; background:#f7f9fb; border-bottom:1px solid #bdc7d3; border-right:1px solid #d5dae1; }
+    .table-header { display:grid; grid-template-columns:34px 200px 78px 78px 56px 62px 62px 80px; align-items:end; }
+    .table-header div,.month { padding:6px 8px; font-size:12px; font-weight:600; border-right:1px solid #d5dae1; }
+    .timeline-header { display:grid; grid-template-columns:repeat(10,70px); }
+    .month { text-align:center; }
+    .row { height:38px; display:grid; align-items:center; }
+    .table-row { grid-template-columns:34px 200px 78px 78px 56px 62px 62px 80px; border-bottom:1px solid var(--grid); }
+    .table-row div { height:38px; line-height:38px; padding:0 8px; border-right:1px solid var(--grid); font-size:12px; }
+    .toggle { cursor:pointer; text-align:center; user-select:none; font-weight:bold; }
+    .child .name { padding-left:28px!important; } .name { font-weight:600; }
+    .timeline-row { position:relative; grid-template-columns:repeat(10,70px); border-bottom:1px solid var(--grid); background-image:linear-gradient(to right,var(--grid) 1px,transparent 1px); background-size:70px 100%; }
+    .bar { position:absolute; top:8px; height:20px; border-radius:2px; background:var(--blue); box-shadow:inset 0 -3px rgba(0,0,0,.09); }
+    .bar.summary { height:12px; top:12px; background:#5b6470; clip-path:polygon(0 0,100% 0,100% 42%,92% 42%,92% 100%,8% 100%,8% 42%,0 42%); }
+    .bar.complete { height:20px; background:#67b26f; top:8px; }
+    .bar.delayed { background:#d9534f; }
+    .bar-label { position:absolute; top:-15px; left:2px; font-size:10px; white-space:nowrap; color:#555; }
+    .status { border-radius:10px; padding:2px 7px!important; line-height:18px!important; height:22px!important; margin:8px; text-align:center; }
+    .status.ok { background:#dff0d8;color:#397037; } .status.late { background:#f2dede;color:#a94442; }
+    .hidden { display:none; }
+  </style>
+</head>
+<body>
+  <div class="topbar"><div class="brand">Project Timeline</div><div class="project">Xây dựng tòa nhà văn phòng — Demo</div></div>
+  <div class="toolbar">
+    <button id="collapseAll">⇅ Thu gọn tất cả</button>
+    <button id="expandAll">⇆ Mở rộng tất cả</button>
+    <span class="zoom">Thu phóng:</span><button>100%</button>
+  </div>
+  <div class="workspace">
+    <div class="gantt">
+      <div>
+        <div class="table-header"><div>#</div><div>Tên công việc</div><div>Bắt đầu</div><div>Kết thúc</div><div>Duration</div><div>% Kế hoạch</div><div>% Hoàn thành</div><div>Đánh giá</div></div>
+        <div id="tableRows"></div>
+      </div>
+      <div>
+        <div class="timeline-header">
+          <div class="month">T1</div><div class="month">T2</div><div class="month">T3</div><div class="month">T4</div><div class="month">T5</div><div class="month">T6</div><div class="month">T7</div><div class="month">T8</div><div class="month">T9</div><div class="month">T10</div>
+        </div>
+        <div id="timelineRows"></div>
+      </div>
+    </div>
+  </div>
+<script>
+const tasks = [
+ {id:1,name:'Tổng dự án',start:'02/01/26',end:'28/09/26',duration:'270d',planned:100,actual:68,type:'summary',level:0},
+ {id:2,name:'Khởi động & lập kế hoạch',start:'02/01/26',end:'06/02/26',duration:'36d',planned:100,actual:100,type:'summary',level:0,group:'phase1'},
+ {id:3,name:'Nghiên cứu nhu cầu',start:'02/01/26',end:'16/01/26',duration:'15d',planned:100,actual:100,type:'complete',level:1,parent:'phase1'},
+ {id:4,name:'Phê duyệt thiết kế',start:'19/01/26',end:'06/02/26',duration:'19d',planned:100,actual:100,type:'complete',level:1,parent:'phase1'},
+ {id:5,name:'Thiết kế và thi công',start:'09/02/26',end:'21/08/26',duration:'194d',planned:88,actual:72,type:'summary',level:0,group:'phase2'},
+ {id:6,name:'Thiết kế kiến trúc',start:'09/02/26',end:'27/02/26',duration:'19d',planned:100,actual:100,type:'complete',level:1,parent:'phase2'},
+ {id:7,name:'Đóng móng',start:'02/03/26',end:'30/04/26',duration:'60d',planned:100,actual:86,type:'delayed',level:1,parent:'phase2'},
+ {id:8,name:'Xây khung công trình',start:'03/04/26',end:'30/06/26',duration:'89d',planned:92,actual:70,type:'delayed',level:1,parent:'phase2'},
+ {id:9,name:'Hoàn thiện nội thất',start:'01/07/26',end:'21/08/26',duration:'52d',planned:78,actual:52,type:'bar',level:1,parent:'phase2'},
+ {id:10,name:'Nghiệm thu',start:'24/08/26',end:'28/09/26',duration:'36d',planned:20,actual:0,type:'bar',level:0,group:'phase3'}
+];
+const table=document.getElementById('tableRows'),timeline=document.getElementById('timelineRows');
+function render(){ table.innerHTML=''; timeline.innerHTML=''; tasks.forEach((t,i)=>{
+ const tr=document.createElement('div'); tr.className='row table-row'+(t.level?' child':''); tr.dataset.parent=t.parent||''; tr.dataset.group=t.group||'';
+ const toggle=t.group?' <span class="toggle" data-toggle="'+t.group+'">▾</span>':'&nbsp;';
+ const status=t.actual<t.planned-12?'Chậm':(t.actual<t.planned?'Theo dõi':'Đúng tiến độ');
+ tr.innerHTML=`<div>${t.id}</div><div class="name">${toggle}${t.name}</div><div>${t.start}</div><div>${t.end}</div><div>${t.duration}</div><div>${t.planned}%</div><div>${t.actual}%</div><div><span class="status ${status==='Chậm'?'late':'ok'}">${status}</span></div>`;
+ table.appendChild(tr);
+ const rr=document.createElement('div'); rr.className='row timeline-row'; rr.dataset.parent=t.parent||''; rr.dataset.group=t.group||'';
+ let startIndex=Math.max(0,Math.floor((i===0?0:(t.start.includes('/01/')?0:t.start.includes('/02/')?1:t.start.includes('/03/')?2:t.start.includes('/04/')?3:t.start.includes('/05/')?4:t.start.includes('/06/')?5:t.start.includes('/07/')?6:t.start.includes('/08/')?7:t.start.includes('/09/')?8:9))));
+ let width=t.duration.includes('270')?9.8:t.duration.includes('194')?6.8:t.duration.includes('89')?3.1:t.duration.includes('60')?3.0:t.duration.includes('52')?2.8:t.duration.includes('36')?1.9:t.duration.includes('19')?1.1:1.0;
+ rr.innerHTML=`<div class="bar ${t.type==='summary'?'summary':t.type==='delayed'?'delayed':''}" style="left:${startIndex*70+8}px;width:${width*70}px"><span class="bar-label">${t.actual}%</span></div>`;
+ timeline.appendChild(rr);
+ }); }
+render();
+document.querySelectorAll('[data-toggle]').forEach(el=>el.addEventListener('click',()=>{ const g=el.dataset.toggle; const rows=[...document.queryAll=document.querySelectorAll('[data-group="'+g+'"], [data-parent="'+g+'"]')]; const collapsed=el.textContent==='▸'; rows.forEach(r=>r.classList.toggle('hidden',!collapsed)); el.textContent=collapsed?'▾':'▸'; }));
+document.getElementById('collapseAll').onclick=()=>{document.querySelectorAll('[data-toggle]').forEach(e=>{e.textContent='▸'; const g=e.dataset.toggle; document.querySelectorAll('[data-parent="'+g+'"]').forEach(r=>r.classList.add('hidden'));});};
+document.getElementById('expandAll').onclick=()=>{document.querySelectorAll('[data-toggle]').forEach(e=>e.textContent='▾');document.querySelectorAll('.hidden').forEach(r=>r.classList.remove('hidden'));};
+</script>
+</body>
+</html>
